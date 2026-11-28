@@ -127,6 +127,11 @@ public class VentaService {
         if (!negocio.estaAprobado()) {
             throw new ConflictException("El negocio aun no esta aprobado para vender");
         }
+        if (negocio.getUsuario() != null
+                && negocio.getUsuario().getId().equals(request.getUsuarioId())) {
+            throw new IllegalArgumentException(
+                    "No podes comprar productos de tu propio negocio");
+        }
         if (!request.getUsuarioId().equals(direccion.getUsuarioId())) {
             throw new IllegalArgumentException(
                     "La direccion no pertenece al comprador");

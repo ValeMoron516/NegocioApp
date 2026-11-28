@@ -46,6 +46,43 @@ class VentaServiceTest {
     private VentaService ventaService;
 
     @Test
+    void noPermiteComprarEnNegocioPropio() {
+        Usuario usuario = mock(Usuario.class);
+        when(usuario.getId()).thenReturn(3L);
+        Direccion direccion = mock(Direccion.class);
+        Negocio negocio = mock(Negocio.class);
+        
+
+        when(negocio.estaAprobado()).thenReturn(true);
+        when(negocio.getUsuario()).thenReturn(usuario);
+
+
+        when(usuarioRepository.findById(3L))
+                .thenReturn(Optional.of(usuario));
+        when(direccionRepository.findById(1L))
+                .thenReturn(Optional.of(direccion));
+        when(negocioRepository.findById(1L))
+                .thenReturn(Optional.of(negocio));
+
+        VentaRequestDTO request = new VentaRequestDTO();
+        request.setUsuarioId(3L);
+        request.setDireccionId(1L);
+        request.setNegocioId(1L);
+        request.setProductos(List.of(
+                new VentaRequestDTO.ProductoCompraDTO(1L, 1)
+        ));
+
+        IllegalArgumentException error = assertThrows(
+                IllegalArgumentException.class,
+                () -> ventaService.crear(request)
+        );
+
+        assertTrue(error.getMessage().contains("propio negocio"));
+
+        verify(ventaRepository, never()).save(any(Venta.class));
+        verify(productoRepository, never()).buscarParaVenta(any());
+    }
+    @Test
     void crearVentaCalculaTotalYDescuentaStock() {
 
         Usuario usuario = mock(Usuario.class);
