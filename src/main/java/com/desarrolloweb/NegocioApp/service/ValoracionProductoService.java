@@ -52,23 +52,34 @@ public class ValoracionProductoService {
         valoracion.setEstrellas(dto.getEstrellas());
         valoracion.setComentario(dto.getComentario());
         valoracion.setFecha(LocalDateTime.now());
+        // Comentario con texto -> espera al administrador. Solo estrellas -> se publica directo.
+        valoracion.setEstadoModeracion(
+                (dto.getComentario() != null && !dto.getComentario().isBlank())
+                        ? ValoracionProducto.PENDIENTE
+                        : ValoracionProducto.APROBADA);
         return convertir(valoracionProductoRepository.save(valoracion));
     }
 
+    // Público: solo aprobadas
     @Transactional(readOnly = true)
     public List<ValoracionProductoResponseDTO> listarTodasLasValoraciones() {
-        return valoracionProductoRepository.findAll().stream().map(this::convertir).toList();
+        return valoracionProductoRepository.findByEstadoModeracion(ValoracionProducto.APROBADA)
+                .stream().map(this::convertir).toList();
     }
 
+    // Público: solo aprobadas
     @Transactional(readOnly = true)
     public List<ValoracionProductoResponseDTO> obtenerPorProducto(Long productoId) {
-        return valoracionProductoRepository.findByProductoId_Id(productoId).stream()
-                .map(this::convertir).toList();
+        return valoracionProductoRepository
+                .findByProductoId_IdAndEstadoModeracion(productoId, ValoracionProducto.APROBADA)
+                .stream().map(this::convertir).toList();
     }
 
+    // El promedio solo cuenta las aprobadas
     @Transactional(readOnly = true)
     public ValoracionProductoPromedioDTO obtenerPromedio(Long productoId) {
-        List<ValoracionProducto> lista = valoracionProductoRepository.findByProductoId_Id(productoId);
+        List<ValoracionProducto> lista = valoracionProductoRepository
+                .findByProductoId_IdAndEstadoModeracion(productoId, ValoracionProducto.APROBADA);
         if (lista.isEmpty()) return new ValoracionProductoPromedioDTO(productoId, 0.0, 0);
         double promedio = lista.stream().mapToInt(ValoracionProducto::getEstrellas).average().orElse(0.0);
         return new ValoracionProductoPromedioDTO(productoId, promedio, lista.size());
@@ -82,12 +93,37 @@ public class ValoracionProductoService {
         valoracionProductoRepository.deleteById(id);
     }
 
+    // --- Moderación (administrador) ---
+    @Transactional(readOnly = true)
+    public List<ValoracionProductoResponseDTO> listarPorEstado(String estado) {
+        if (!ValoracionProducto.PENDIENTE.equals(estado)
+                && !ValoracionProducto.APROBADA.equals(estado)
+                && !ValoracionProducto.RECHAZADA.equals(estado)) {
+            throw new IllegalArgumentException("El estado debe ser PENDIENTE, APROBADA o RECHAZADA");
+        }
+        return valoracionProductoRepository.findByEstadoModeracionOrderByFechaDesc(estado)
+                .stream().map(this::convertir).toList();
+    }
+
+    @Transactional
+    public ValoracionProductoResponseDTO moderar(Long id, String nuevoEstado) {
+        if (!ValoracionProducto.APROBADA.equals(nuevoEstado)
+                && !ValoracionProducto.RECHAZADA.equals(nuevoEstado)) {
+            throw new IllegalArgumentException("El estado debe ser APROBADA o RECHAZADA");
+        }
+        ValoracionProducto valoracion = valoracionProductoRepository.findById(id)
+                .orElseThrow(() -> new NoSuchElementException("No existe una valoracion con el ID: " + id));
+        valoracion.setEstadoModeracion(nuevoEstado);
+        return convertir(valoracionProductoRepository.save(valoracion));
+    }
+
     private ValoracionProductoResponseDTO convertir(ValoracionProducto valoracion) {
         return new ValoracionProductoResponseDTO(
                 valoracion.getId(),
                 valoracion.getUsuarioId() == null ? null : valoracion.getUsuarioId().getId(),
                 valoracion.getProductoId() == null ? null : valoracion.getProductoId().getId(),
                 valoracion.getEstrellas(), valoracion.getComentario(),
-                valoracion.getFecha() == null ? null : valoracion.getFecha().toString());
+                valoracion.getFecha() == null ? null : valoracion.getFecha().toString(),
+                valoracion.getEstadoModeracion());
     }
 }

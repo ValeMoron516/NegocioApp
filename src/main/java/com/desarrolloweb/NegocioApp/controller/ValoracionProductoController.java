@@ -1,9 +1,9 @@
-
 package com.desarrolloweb.NegocioApp.controller;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
 
+import com.desarrolloweb.NegocioApp.entity.ValoracionProducto;
 import com.desarrolloweb.NegocioApp.service.ValoracionProductoService;
 import com.desarrolloweb.NegocioApp.dto.valoracionProducto.ValoracionProductoRequestDTO;
 import com.desarrolloweb.NegocioApp.dto.valoracionProducto.ValoracionProductoResponseDTO;
@@ -41,8 +41,8 @@ public class ValoracionProductoController {
         return ResponseEntity.status(HttpStatus.CREATED).body(creada);
     }
 
-    // GET /api/v1/valoraciones: todas
-    // GET /api/v1/valoraciones?productoId=1: filtradas (comportamiento existente)
+    // GET /api/v1/valoraciones: todas las aprobadas
+    // GET /api/v1/valoraciones?productoId=1: aprobadas de ese producto
     @GetMapping
     public ResponseEntity<List<ValoracionProductoResponseDTO>> obtenerValoraciones(
             @RequestParam(required = false) Long productoId) {
@@ -54,16 +54,36 @@ public class ValoracionProductoController {
 
     @GetMapping("/promedio")
     public ResponseEntity<ValoracionProductoPromedioDTO> obtenerPromedio(@RequestParam Long productoId) {
-    ValoracionProductoPromedioDTO promedio = valoracionProductoService.obtenerPromedio(productoId);
-    return ResponseEntity.ok(promedio);
+        ValoracionProductoPromedioDTO promedio = valoracionProductoService.obtenerPromedio(productoId);
+        return ResponseEntity.ok(promedio);
+    }
+
+    // --- Moderación (solo administrador) ---
+    @GetMapping("/moderacion")
+    public ResponseEntity<List<ValoracionProductoResponseDTO>> listarParaModeracion(
+            @RequestParam(defaultValue = "PENDIENTE") String estado) {
+        guard.adminOnly();
+        return ResponseEntity.ok(valoracionProductoService.listarPorEstado(estado));
+    }
+
+    @PatchMapping("/{id}/aprobar")
+    public ResponseEntity<ValoracionProductoResponseDTO> aprobar(@PathVariable Long id) {
+        guard.adminOnly();
+        return ResponseEntity.ok(valoracionProductoService.moderar(id, ValoracionProducto.APROBADA));
+    }
+
+    @PatchMapping("/{id}/rechazar")
+    public ResponseEntity<ValoracionProductoResponseDTO> rechazar(@PathVariable Long id) {
+        guard.adminOnly();
+        return ResponseEntity.ok(valoracionProductoService.moderar(id, ValoracionProducto.RECHAZADA));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminarValoracion(@PathVariable Long id) {
         guard.deletesProductRating(id);
 
-    valoracionProductoService.eliminarValoracion(id);
-    return ResponseEntity.noContent().build();
+        valoracionProductoService.eliminarValoracion(id);
+        return ResponseEntity.noContent().build();
     }
 
 

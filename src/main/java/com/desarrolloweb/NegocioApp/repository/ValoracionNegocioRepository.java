@@ -16,4 +16,14 @@ public interface ValoracionNegocioRepository extends JpaRepository<ValoracionNeg
 
     List<ValoracionNegocio> findByEstrellas(Integer estrellas);
 
+    // Consultas para lo que se muestra al público (solo un estado)
+    List<ValoracionNegocio> findByNegocioIdAndEstadoModeracion(Long negocioId, String estadoModeracion);
+
+    List<ValoracionNegocio> findByEstrellasAndEstadoModeracion(Integer estrellas, String estadoModeracion);
+
+    List<ValoracionNegocio> findByEstadoModeracion(String estadoModeracion);
+
+    // Para la pantalla del administrador (las más nuevas primero)
+    List<ValoracionNegocio> findByEstadoModeracionOrderByFechaDesc(String estadoModeracion);
+
 }

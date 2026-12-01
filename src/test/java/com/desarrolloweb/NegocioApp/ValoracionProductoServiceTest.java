@@ -57,7 +57,8 @@ class ValoracionProductoServiceTest {
         Usuario u = new Usuario(); u.setId(8L);
         Producto p = new Producto(); p.setId(7L);
         ValoracionProducto v = new ValoracionProducto(5L, u, p, 4, "Bien", java.time.LocalDateTime.now());
-        when(valoracionProductoRepository.findByProductoId_Id(7L)).thenReturn(List.of(v));
+        when(valoracionProductoRepository.findByProductoId_IdAndEstadoModeracion(7L, "APROBADA"))
+                .thenReturn(List.of(v));
         assertEquals(8L, service.obtenerPorProducto(7L).get(0).getUsuarioId());
     }
 }

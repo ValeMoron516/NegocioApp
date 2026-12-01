@@ -7,6 +7,10 @@ import java.time.LocalDateTime;
 @Table(name = "valoraciones_producto")
 public class ValoracionProducto {
 
+    public static final String PENDIENTE = "PENDIENTE";
+    public static final String APROBADA = "APROBADA";
+    public static final String RECHAZADA = "RECHAZADA";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -27,6 +31,10 @@ public class ValoracionProducto {
 
     @Column(nullable = false)
     private LocalDateTime fecha;
+
+    @Column(name = "estado_moderacion", nullable = false, length = 20,
+            columnDefinition = "VARCHAR(20) NOT NULL DEFAULT 'APROBADA'")
+    private String estadoModeracion = APROBADA;
 
     // 1. Constructor vacío obligatorio para JPA
     public ValoracionProducto() {}
@@ -66,6 +74,10 @@ public class ValoracionProducto {
         return fecha; 
     }
 
+    public String getEstadoModeracion() {
+        return estadoModeracion;
+    }
+
     // Setters que juegan con los Getters para controlar el flujo (sin usar 'this.')
     public void setId(Long nuevoId) {
         if (nuevoId != getId()) {
@@ -100,6 +112,12 @@ public class ValoracionProducto {
     public void setFecha(LocalDateTime nuevaFecha) {
         if (nuevaFecha != null && !nuevaFecha.equals(getFecha())) {
             fecha = nuevaFecha;
+        }
+    }
+
+    public void setEstadoModeracion(String nuevoEstado) {
+        if (nuevoEstado != null && !nuevoEstado.equals(getEstadoModeracion())) {
+            estadoModeracion = nuevoEstado;
         }
     }
 }
