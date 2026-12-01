@@ -69,6 +69,7 @@ public class DetalleVentaService {
         exigirPendiente(venta);
         Producto producto = obtenerProductoBloqueado(request.getProductoId());
         exigirMismoNegocio(venta, producto);
+        if (!venta.getNegocio().isHabilitado()) throw new ConflictException("El comercio esta suspendido");
         if (detalleVentaRepository.existsByVentaIdAndProductoId(venta.getId(), producto.getId())) {
             throw new IllegalArgumentException("El producto ya figura en esta venta; actualiza la cantidad");
         }
@@ -105,6 +106,7 @@ public class DetalleVentaService {
 
         int diferencia = cantidad - detalle.getCantidad();
         if (diferencia > 0) {
+            if (!venta.getNegocio().isHabilitado()) throw new ConflictException("El comercio esta suspendido");
             validarStock(producto, diferencia);
         }
         BigDecimal nuevoTotal = venta.getTotal().add(detalle.getPrecioUnitario()

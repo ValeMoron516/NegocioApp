@@ -23,6 +23,22 @@ public class NegocioController {
         this.negocioService = negocioService;
     }
 
+    public record HabilitacionRequest(Boolean habilitado) {}
+
+    @GetMapping("/admin/listado")
+    public List<NegocioService.ComercioAdmin> comerciosAdmin() {
+        guard.adminOnly();
+        return negocioService.comerciosAdmin();
+    }
+
+    @PatchMapping("/admin/{id}/habilitacion")
+    public NegocioService.ComercioAdmin cambiarHabilitacion(@PathVariable Long id, @RequestBody HabilitacionRequest request) {
+        guard.adminOnly();
+        if (request == null || request.habilitado() == null)
+            throw new com.desarrolloweb.NegocioApp.exception.BadRequestException("Indica habilitado");
+        return negocioService.cambiarHabilitacion(id, request.habilitado());
+    }
+
     @PostMapping
     public ResponseEntity<NegocioResponseDTO> crear(@RequestBody NegocioRequestDTO request) {
         guard.createsBusiness(request);

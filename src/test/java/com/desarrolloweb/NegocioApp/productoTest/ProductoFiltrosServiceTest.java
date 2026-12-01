@@ -54,13 +54,13 @@ class ProductoFiltrosServiceTest {
 
     @Test
     void sinFiltrosConservaListadoOriginal() {
-        when(productoRepository.findAll(any(Pageable.class)))
+        when(productoRepository.findAll(any(Specification.class), any(Pageable.class)))
                 .thenReturn(Page.empty(PageRequest.of(0, 20)));
 
         PaginacionDTO<ProductoResponseDTO> resultado = productoService.obtenerTodosProductos(
                 1, 20, "   ", null, null, null);
 
         assertTrue(resultado.getData().isEmpty());
-        verify(productoRepository).findAll(any(Pageable.class));
+        verify(productoRepository).findAll(any(Specification.class), any(Pageable.class));
     }
 }

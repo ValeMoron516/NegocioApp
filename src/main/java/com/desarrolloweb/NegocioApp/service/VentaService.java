@@ -127,6 +127,9 @@ public class VentaService {
         if (!negocio.estaAprobado()) {
             throw new ConflictException("El negocio aun no esta aprobado para vender");
         }
+        if (!negocio.isHabilitado()) {
+            throw new ConflictException("El comercio esta suspendido");
+        }
         if (negocio.getUsuario() != null
                 && negocio.getUsuario().getId().equals(request.getUsuarioId())) {
             throw new IllegalArgumentException(

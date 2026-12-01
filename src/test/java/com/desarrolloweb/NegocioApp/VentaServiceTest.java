@@ -54,6 +54,7 @@ class VentaServiceTest {
         
 
         when(negocio.estaAprobado()).thenReturn(true);
+        when(negocio.isHabilitado()).thenReturn(true);
         when(negocio.getUsuario()).thenReturn(usuario);
 
 
@@ -94,6 +95,7 @@ class VentaServiceTest {
         when(direccion.getUsuarioId()).thenReturn(3L);
         when(negocio.getId()).thenReturn(1L);
         when(negocio.estaAprobado()).thenReturn(true);
+        when(negocio.isHabilitado()).thenReturn(true);
 
         Producto producto = new Producto(
                 1L,
@@ -166,6 +168,7 @@ void crearVentaSinStockDebeFallar() {
 
     when(negocio.getId()).thenReturn(1L);
         when(negocio.estaAprobado()).thenReturn(true);
+        when(negocio.isHabilitado()).thenReturn(true);
     when(direccion.getUsuarioId()).thenReturn(3L);
 
     Producto producto = new Producto(
@@ -351,4 +354,43 @@ void crearVentaSinStockDebeFallar() {
         verify(detalleVentaRepository).deleteAll(List.of(detalle));
     }
 
+
+    @Test
+    void noPermiteComprarEnComercioSuspendido() {
+        Usuario usuario = mock(Usuario.class);
+        Direccion direccion = mock(Direccion.class);
+        Negocio negocio = new Negocio();
+
+        negocio.setId(1L);
+        negocio.setEstadoAprobacion("APROBADO");
+        negocio.setHabilitado(false);
+
+        when(usuarioRepository.findById(3L))
+                .thenReturn(Optional.of(usuario));
+
+        when(direccionRepository.findById(1L))
+                .thenReturn(Optional.of(direccion));
+
+        when(negocioRepository.findById(1L))
+                .thenReturn(Optional.of(negocio));
+
+        VentaRequestDTO request = new VentaRequestDTO();
+        request.setUsuarioId(3L);
+        request.setDireccionId(1L);
+        request.setNegocioId(1L);
+        request.setProductos(List.of(
+                new VentaRequestDTO.ProductoCompraDTO(1L, 1)
+        ));
+
+        var error = assertThrows(
+            com.desarrolloweb.NegocioApp.exception.ConflictException.class,
+            () -> ventaService.crear(request)
+        );
+
+        assertTrue(error.getMessage().contains("suspendido"));
+
+        verify(ventaRepository, never()).save(any(Venta.class));
+        verify(detalleVentaRepository, never()).saveAll(any());
+        verifyNoInteractions(productoRepository);
+    }
 }

@@ -34,6 +34,7 @@ import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.any;
 
 import org.springframework.data.domain.Page;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -91,7 +92,7 @@ public class ProductoServiceTest {
         Pageable paginaConf = PageRequest.of(0, limit);
         Page<Producto> pagina = new PageImpl<>(listaP, paginaConf, 2);
         
-        when(productoRepository.findAll(any(Pageable.class))).thenReturn(pagina);
+        when(productoRepository.findAll(any(Specification.class), any(Pageable.class))).thenReturn(pagina);
         
         PaginacionDTO<ProductoResponseDTO> resultado = productoService.obtenerTodosProductos(page, limit);
         
@@ -106,7 +107,7 @@ public class ProductoServiceTest {
         assertEquals(1, meta.getTotalPages());
         assertEquals(1, meta.getCurrentPage());
         
-        verify(productoRepository, times(1)).findAll(paginaConf);
+        verify(productoRepository, times(1)).findAll(any(Specification.class), org.mockito.ArgumentMatchers.eq(paginaConf));
     }
     
     // ##################################################
@@ -245,7 +246,7 @@ public class ProductoServiceTest {
         Producto p = crearProductoMock(4L, "Mouse", 1200.0);
         p.getCategoria().setId(7L);
         Page<Producto> pagina = new PageImpl<>(List.of(p), PageRequest.of(0, 20), 1);
-        when(productoRepository.findAll(any(Pageable.class))).thenReturn(pagina);
+        when(productoRepository.findAll(any(Specification.class), any(Pageable.class))).thenReturn(pagina);
         var resultado = productoService.obtenerTodosProductos(1, 20);
         assertEquals(7L, resultado.getData().get(0).getCategoriaId());
     }
@@ -255,7 +256,7 @@ public class ProductoServiceTest {
         Producto p = crearProductoMock(4L, "Mouse", 1200.0);
         p.setCategoria(null);
         Page<Producto> pagina = new PageImpl<>(List.of(p), PageRequest.of(0, 20), 1);
-        when(productoRepository.findAll(any(Pageable.class))).thenReturn(pagina);
+        when(productoRepository.findAll(any(Specification.class), any(Pageable.class))).thenReturn(pagina);
         var resultado = productoService.obtenerTodosProductos(1, 20);
         assertEquals(null, resultado.getData().get(0).getCategoriaId());
     }

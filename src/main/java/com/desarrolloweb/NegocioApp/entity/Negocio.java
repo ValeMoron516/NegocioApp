@@ -49,6 +49,13 @@ public class Negocio {
     @Column(name = "whatsapp_comercial", length = 30)
     private String whatsappComercial;
     
+    @Column(name = "habilitado", nullable = false)
+    private boolean habilitado = true;
+
+    public boolean isHabilitado() { return habilitado; }
+    public void setHabilitado(boolean habilitado) { this.habilitado = habilitado; }
+    public boolean estaDisponible() { return estaAprobado() && habilitado; }
+
     public boolean estaAprobado(){ return "APROBADO".equals(estadoAprobacion); }
     public String getEstadoAprobacion(){ return estadoAprobacion; }
     public void setEstadoAprobacion(String estado){ this.estadoAprobacion=estado; }

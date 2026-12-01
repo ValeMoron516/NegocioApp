@@ -21,6 +21,28 @@ public class NegocioService {
         this.negocioRepository = negocioRepository;
         this.usuarioRepository = usuarioRepository;
     } 
+    public record ComercioAdmin(Long id, String nombre, String descripcion, boolean habilitado) {}
+
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public List<ComercioAdmin> comerciosAdmin() {
+        return negocioRepository.findAll().stream().filter(Negocio::estaAprobado)
+            .sorted(java.util.Comparator.comparing(Negocio::getId))
+            .map(this::vistaAdmin).toList();
+    }
+
+    @org.springframework.transaction.annotation.Transactional
+    public ComercioAdmin cambiarHabilitacion(Long id, boolean habilitado) {
+        Negocio n = negocioRepository.findById(id)
+            .orElseThrow(() -> new NotFoundException("Negocio no encontrado"));
+        if (!n.estaAprobado()) throw new com.desarrolloweb.NegocioApp.exception.ConflictException("El negocio no esta aprobado");
+        n.setHabilitado(habilitado);
+        return vistaAdmin(negocioRepository.save(n));
+    }
+
+    private ComercioAdmin vistaAdmin(Negocio n) {
+        return new ComercioAdmin(n.getId(), n.getNombre(), n.getDescripcion(), n.isHabilitado());
+    }
+
     public NegocioResponseDTO crear(NegocioRequestDTO request){
         validar(request, true);
         Usuario usuario = usuarioRepository.findById(request.getUsuarioId()).orElseThrow(()->new NotFoundException("Usuario no encontrado"));
@@ -38,11 +60,11 @@ public class NegocioService {
     }
     public NegocioResponseDTO buscarPorId(Long id){
         Negocio negocio = negocioRepository.findById(id).orElseThrow(()->new NotFoundException("Negocio no encontrado"));
-        if(!negocio.estaAprobado())throw new NotFoundException("Negocio no disponible");
+        if(!negocio.estaDisponible())throw new NotFoundException("Negocio no disponible");
         return respuestaPublica(negocio);
     }
     public List<NegocioResponseDTO> buscarPorNombre(String nombre) {
-    List<Negocio> negocios = negocioRepository.findByNombreContainingIgnoreCase(nombre).stream().filter(Negocio::estaAprobado).toList();
+    List<Negocio> negocios = negocioRepository.findByNombreContainingIgnoreCase(nombre).stream().filter(Negocio::estaDisponible).toList();
     List<NegocioResponseDTO> resultado = new ArrayList<>();
 
     for (Negocio negocio : negocios) {
@@ -51,7 +73,7 @@ public class NegocioService {
     return resultado;
     }
     public List<NegocioResponseDTO> buscarPorProducto(String productoNombre){
-        List<Negocio> negocios =negocioRepository.findByProductoNombre(productoNombre).stream().filter(Negocio::estaAprobado).toList();
+        List<Negocio> negocios =negocioRepository.findByProductoNombre(productoNombre).stream().filter(Negocio::estaDisponible).toList();
         List<NegocioResponseDTO> resultado = new ArrayList<>();
         for(Negocio negocio : negocios){
             resultado.add(respuestaPublica(negocio));

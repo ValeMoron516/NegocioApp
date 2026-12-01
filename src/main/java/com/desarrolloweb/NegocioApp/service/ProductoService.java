@@ -39,12 +39,18 @@ public class ProductoService {
     @Autowired private DetalleVentaRepository detalleVentaRepository;
     @Autowired private ValoracionProductoRepository valoracionProductoRepository;
 
+    private Specification<Producto> disponibles() {
+        return (root, query, cb) -> cb.and(
+            cb.equal(root.get("negocio").get("estadoAprobacion"), "APROBADO"),
+            cb.isTrue(root.get("negocio").get("habilitado")));
+    }
+
     @Transactional(readOnly = true)
     public PaginacionDTO<ProductoResponseDTO> obtenerTodosProductos(Integer page, Integer limit) {
         if (page == null || page < 1 || limit == null || limit < 1 || limit > 100) {
             throw new BadRequestException("Pagina o limite invalido (limite de 1 a 100)");
         }
-        Page<Producto> pagina = productoRepository.findAll(PageRequest.of(page - 1, limit));
+        Page<Producto> pagina = productoRepository.findAll(disponibles(), PageRequest.of(page - 1, limit));
         List<ProductoResponseDTO> productos = pagina.getContent().stream().map(this::convertir).toList();
         MetaDTO meta = new MetaDTO(
                 pagina.getTotalElements(), pagina.getNumberOfElements(), pagina.getSize(),
@@ -95,7 +101,7 @@ public class ProductoService {
             return cb.and(condiciones.toArray(new Predicate[0]));
         };
 
-        Page<Producto> pagina = productoRepository.findAll(filtros, PageRequest.of(page - 1, limit));
+        Page<Producto> pagina = productoRepository.findAll(disponibles().and(filtros), PageRequest.of(page - 1, limit));
         List<ProductoResponseDTO> productos = pagina.getContent().stream().map(this::convertir).toList();
         MetaDTO meta = new MetaDTO(
                 pagina.getTotalElements(), pagina.getNumberOfElements(), pagina.getSize(),
@@ -105,8 +111,10 @@ public class ProductoService {
 
     @Transactional(readOnly = true)
     public ProductoResponseDTO obtenerProductoPorId(Long id) {
-        return convertir(productoRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("El elemento solicitado no existe")));
+        Producto p = productoRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("El elemento solicitado no existe"));
+        if (!p.getNegocio().estaDisponible()) throw new NotFoundException("Producto no disponible");
+        return convertir(p);
     }
 
     @Transactional
