@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.desarrolloweb.NegocioApp.dto.valoracionNegocio.ValoracionNegocioResponseDTO;
@@ -40,9 +41,32 @@ public class ValoracionNegocioController {
                 .collect(Collectors.toList()));
     }
 
+    // --- Moderación (solo administrador) ---
+    @GetMapping("/moderacion")
+    public ResponseEntity<List<ValoracionNegocioResponseDTO>> listarParaModeracion(
+            @RequestParam(defaultValue = "PENDIENTE") String estado) {
+        guard.adminOnly();
+        return ResponseEntity.ok(valoracionService.listarPorEstado(estado).stream()
+                .map(this::toResponse)
+                .collect(Collectors.toList()));
+    }
+
+    @PatchMapping("/{id}/aprobar")
+    public ResponseEntity<ValoracionNegocioResponseDTO> aprobar(@PathVariable Long id) {
+        guard.adminOnly();
+        return ResponseEntity.ok(toResponse(valoracionService.moderar(id, ValoracionNegocio.APROBADA)));
+    }
+
+    @PatchMapping("/{id}/rechazar")
+    public ResponseEntity<ValoracionNegocioResponseDTO> rechazar(@PathVariable Long id) {
+        guard.adminOnly();
+        return ResponseEntity.ok(toResponse(valoracionService.moderar(id, ValoracionNegocio.RECHAZADA)));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<ValoracionNegocioResponseDTO> obtenerValoracionPorId(@PathVariable Long id) {
         return valoracionService.obtenerPorId(id)
+                .filter(v -> ValoracionNegocio.APROBADA.equals(v.getEstadoModeracion()))
                 .map(this::toResponse)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
@@ -118,6 +142,7 @@ public class ValoracionNegocioController {
                 valoracion.getCliente().getId(),
                 valoracion.getEstrellas(),
                 valoracion.getComentario(),
-                valoracion.getFecha());
+                valoracion.getFecha(),
+                valoracion.getEstadoModeracion());
     }
 }

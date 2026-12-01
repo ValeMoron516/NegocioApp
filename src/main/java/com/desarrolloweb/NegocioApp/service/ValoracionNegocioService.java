@@ -14,25 +14,26 @@ import com.desarrolloweb.NegocioApp.repository.ValoracionNegocioRepository;
 @Service
 public class ValoracionNegocioService {
 
-	private final ValoracionNegocioRepository valoracionRepository;
+    private final ValoracionNegocioRepository valoracionRepository;
     private final com.desarrolloweb.NegocioApp.repository.NegocioRepository negocios;
     private final com.desarrolloweb.NegocioApp.repository.UsuarioRepository usuarios;
 
-	public ValoracionNegocioService(ValoracionNegocioRepository valoracionRepository,
-             com.desarrolloweb.NegocioApp.repository.NegocioRepository negocios,
-             com.desarrolloweb.NegocioApp.repository.UsuarioRepository usuarios) {
+    public ValoracionNegocioService(ValoracionNegocioRepository valoracionRepository,
+            com.desarrolloweb.NegocioApp.repository.NegocioRepository negocios,
+            com.desarrolloweb.NegocioApp.repository.UsuarioRepository usuarios) {
         this.negocios = negocios;
         this.usuarios = usuarios;
-		this.valoracionRepository = valoracionRepository;
-	}
+        this.valoracionRepository = valoracionRepository;
+    }
 
-	public List<ValoracionNegocio> obtenerTodas() {
-		return valoracionRepository.findAll();
-	}
+    // Solo las valoraciones ya aprobadas por el administrador
+    public List<ValoracionNegocio> obtenerTodas() {
+        return valoracionRepository.findByEstadoModeracion(ValoracionNegocio.APROBADA);
+    }
 
-	public Optional<ValoracionNegocio> obtenerPorId(Long id) {
-		return valoracionRepository.findById(id);
-	}
+    public Optional<ValoracionNegocio> obtenerPorId(Long id) {
+        return valoracionRepository.findById(id);
+    }
 
     @org.springframework.transaction.annotation.Transactional
     public ValoracionNegocio crear(ValoracionNegocioRequestDTO request, Long usuarioAutenticadoId) {
@@ -48,6 +49,7 @@ public class ValoracionNegocioService {
         nueva.setEstrellas(request.getEstrellas());
         nueva.setComentario(request.getComentario());
         nueva.setFecha(LocalDateTime.now());
+        nueva.setEstadoModeracion(estadoInicial(request.getComentario()));
         return valoracionRepository.save(nueva);
     }
 
@@ -56,10 +58,21 @@ public class ValoracionNegocioService {
         if (actualizada == null) throw new IllegalArgumentException("Valoracion obligatoria");
         return valoracionRepository.findById(id).map(valoracion -> {
             if (actualizada.getEstrellas() != null) valoracion.setEstrellas(actualizada.getEstrellas());
-            if (actualizada.getComentario() != null) valoracion.setComentario(actualizada.getComentario());
+            if (actualizada.getComentario() != null) {
+                valoracion.setComentario(actualizada.getComentario());
+                // Un comentario nuevo o editado vuelve a revisión
+                valoracion.setEstadoModeracion(estadoInicial(valoracion.getComentario()));
+            }
             validar(valoracion.getEstrellas(), valoracion.getComentario());
             return valoracionRepository.save(valoracion);
         });
+    }
+
+    // Comentario con texto -> espera al administrador. Solo estrellas -> se publica directo.
+    private String estadoInicial(String comentario) {
+        return (comentario != null && !comentario.isBlank())
+                ? ValoracionNegocio.PENDIENTE
+                : ValoracionNegocio.APROBADA;
     }
 
     private void validar(Integer estrellas, String comentario) {
@@ -69,23 +82,48 @@ public class ValoracionNegocioService {
             throw new IllegalArgumentException("El comentario supera 500 caracteres");
     }
 
-	public boolean existe(Long id) {
-		return valoracionRepository.existsById(id);
-	}
+    public boolean existe(Long id) {
+        return valoracionRepository.existsById(id);
+    }
 
-	public void eliminar(Long id) {
-		valoracionRepository.deleteById(id);
-	}
+    public void eliminar(Long id) {
+        valoracionRepository.deleteById(id);
+    }
 
-	public List<ValoracionNegocio> obtenerPorNegocio(Long negocioId) {
-		return valoracionRepository.findByNegocioId(negocioId);
-	}
+    // Público: solo aprobadas
+    public List<ValoracionNegocio> obtenerPorNegocio(Long negocioId) {
+        return valoracionRepository.findByNegocioIdAndEstadoModeracion(negocioId, ValoracionNegocio.APROBADA);
+    }
 
-	public List<ValoracionNegocio> obtenerPorCliente(Long clienteId) {
-		return valoracionRepository.findByClienteId(clienteId);
-	}
+    // El cliente ve todas las suyas, con su estado
+    public List<ValoracionNegocio> obtenerPorCliente(Long clienteId) {
+        return valoracionRepository.findByClienteId(clienteId);
+    }
 
-	public List<ValoracionNegocio> obtenerPorEstrellas(Integer estrellas) {
-		return valoracionRepository.findByEstrellas(estrellas);
-	}
+    // Público: solo aprobadas
+    public List<ValoracionNegocio> obtenerPorEstrellas(Integer estrellas) {
+        return valoracionRepository.findByEstrellasAndEstadoModeracion(estrellas, ValoracionNegocio.APROBADA);
+    }
+
+    // --- Moderación (administrador) ---
+    public List<ValoracionNegocio> listarPorEstado(String estado) {
+        if (!ValoracionNegocio.PENDIENTE.equals(estado)
+                && !ValoracionNegocio.APROBADA.equals(estado)
+                && !ValoracionNegocio.RECHAZADA.equals(estado)) {
+            throw new IllegalArgumentException("El estado debe ser PENDIENTE, APROBADA o RECHAZADA");
+        }
+        return valoracionRepository.findByEstadoModeracionOrderByFechaDesc(estado);
+    }
+
+    @org.springframework.transaction.annotation.Transactional
+    public ValoracionNegocio moderar(Long id, String nuevoEstado) {
+        if (!ValoracionNegocio.APROBADA.equals(nuevoEstado)
+                && !ValoracionNegocio.RECHAZADA.equals(nuevoEstado)) {
+            throw new IllegalArgumentException("El estado debe ser APROBADA o RECHAZADA");
+        }
+        ValoracionNegocio valoracion = valoracionRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Valoracion no encontrada"));
+        valoracion.setEstadoModeracion(nuevoEstado);
+        return valoracionRepository.save(valoracion);
+    }
 }

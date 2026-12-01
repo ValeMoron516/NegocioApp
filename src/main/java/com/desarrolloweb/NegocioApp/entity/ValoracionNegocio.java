@@ -11,6 +11,10 @@ import jakarta.persistence.*;
 @Table(name = "valoraciones_negocio")
 public class ValoracionNegocio {
 
+    public static final String PENDIENTE = "PENDIENTE";
+    public static final String APROBADA = "APROBADA";
+    public static final String RECHAZADA = "RECHAZADA";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -33,6 +37,10 @@ public class ValoracionNegocio {
 
     @Column(nullable = false)
     private LocalDateTime fecha;
+
+    @Column(name = "estado_moderacion", nullable = false, length = 20,
+            columnDefinition = "VARCHAR(20) NOT NULL DEFAULT 'APROBADA'")
+    private String estadoModeracion = APROBADA;
 
     // Constructores
     public ValoracionNegocio() {
@@ -95,6 +103,14 @@ public class ValoracionNegocio {
 
     public void setFecha(LocalDateTime fecha) {
         this.fecha = fecha;
+    }
+
+    public String getEstadoModeracion() {
+        return estadoModeracion;
+    }
+
+    public void setEstadoModeracion(String estadoModeracion) {
+        this.estadoModeracion = estadoModeracion;
     }
 
 }

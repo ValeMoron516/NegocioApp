@@ -1,4 +1,3 @@
-
 package com.desarrolloweb.NegocioApp.dto.valoracionProducto;
 
 public class ValoracionProductoResponseDTO {
@@ -9,6 +8,7 @@ public class ValoracionProductoResponseDTO {
     private int estrellas;
     private String comentario;
     private String fecha;
+    private String estadoModeracion;
 
     public ValoracionProductoResponseDTO(){
 
@@ -16,12 +16,18 @@ public class ValoracionProductoResponseDTO {
 
     public ValoracionProductoResponseDTO(Long id, Long usuarioId, Long productoId, int estrellas, String comentario,
             String fecha) {
+        this(id, usuarioId, productoId, estrellas, comentario, fecha, "APROBADA");
+    }
+
+    public ValoracionProductoResponseDTO(Long id, Long usuarioId, Long productoId, int estrellas, String comentario,
+            String fecha, String estadoModeracion) {
         this.id = id;
         this.usuarioId = usuarioId;
         this.productoId = productoId;
         this.estrellas = estrellas;
         this.comentario = comentario;
         this.fecha = fecha;
+        this.estadoModeracion = estadoModeracion;
     }
 
     public Long getId() {
@@ -72,5 +78,12 @@ public class ValoracionProductoResponseDTO {
         this.fecha = fecha;
     }
 
+    public String getEstadoModeracion() {
+        return estadoModeracion;
+    }
+
+    public void setEstadoModeracion(String estadoModeracion) {
+        this.estadoModeracion = estadoModeracion;
+    }
 
 }
