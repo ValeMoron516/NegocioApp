@@ -132,8 +132,11 @@ public class ProductoService {
         producto.setDescripcion(dto.getDescripcion());
         producto.setPrecio(precioValido(dto.getPrecio()));
         producto.setStock(dto.getStock());
-        producto.setImagenUrl(dto.getImagenUrl());
-        return convertir(productoRepository.save(producto));
+        // La carpeta depende del ID autogenerado. Se persiste primero y luego se fija la ruta canónica.
+        producto.setImagenUrl(null);
+        Producto guardado = productoRepository.save(producto);
+        guardado.setImagenUrl("img/productos/" + guardado.getId());
+        return convertir(guardado);
     }
 
     @Transactional
@@ -163,7 +166,8 @@ public class ProductoService {
         if (dto.getDescripcion() != null) producto.setDescripcion(dto.getDescripcion());
         if (dto.getPrecio() != null) producto.setPrecio(precioValido(dto.getPrecio()));
         if (dto.getStock() != null) producto.setStock(dto.getStock());
-        if (dto.getImagenUrl() != null) producto.setImagenUrl(dto.getImagenUrl());
+        // La ruta no se recibe desde el cliente: siempre corresponde al ID real del producto.
+        producto.setImagenUrl("img/productos/" + producto.getId());
 
         return convertir(productoRepository.save(producto));
     }

@@ -11,6 +11,9 @@ import com.desarrolloweb.NegocioApp.service.ProductoService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.MediaType;
+import org.springframework.web.multipart.MultipartFile;
+import java.util.List;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -30,6 +33,9 @@ public class ProductoController {
 
     @Autowired
     private ProductoService productoService;
+
+    @Autowired
+    private com.desarrolloweb.NegocioApp.service.ProductoImagenService productoImagenService;
 
     // ##################################################
 
@@ -105,6 +111,19 @@ public class ProductoController {
     }
     
     // ##################################################
+
+
+    // ##################################################
+
+    // Subir fotografías de un producto existente. Requiere ser propietario del negocio.
+    @PostMapping(value = "/{id}/imagenes", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<List<String>> subirImagenes(
+            @PathVariable Long id,
+            @RequestParam("imagenes") List<MultipartFile> imagenes) {
+        guard.ownsProduct(id);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(productoImagenService.guardarImagenes(id, imagenes));
+    }
 
     // Borrar por ID
     @DeleteMapping("{id}")
