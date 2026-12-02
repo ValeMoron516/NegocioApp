@@ -52,6 +52,11 @@ public class ValoracionProductoController {
         return ResponseEntity.ok(lista);
     }
 
+    @GetMapping("/mis-valoraciones")
+    public ResponseEntity<List<ValoracionProductoResponseDTO>> misValoraciones() {
+        guard.customerOnly();
+        return ResponseEntity.ok(valoracionProductoService.obtenerPorUsuario(guard.uid()));
+    }
     @GetMapping("/promedio")
     public ResponseEntity<ValoracionProductoPromedioDTO> obtenerPromedio(@RequestParam Long productoId) {
         ValoracionProductoPromedioDTO promedio = valoracionProductoService.obtenerPromedio(productoId);

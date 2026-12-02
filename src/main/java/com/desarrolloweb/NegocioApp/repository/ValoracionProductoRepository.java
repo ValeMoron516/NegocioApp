@@ -17,4 +17,5 @@ public interface ValoracionProductoRepository extends JpaRepository<ValoracionPr
 
     // Para la pantalla del administrador (las más nuevas primero)
     List<ValoracionProducto> findByEstadoModeracionOrderByFechaDesc(String estadoModeracion);
+    java.util.List<ValoracionProducto> findByUsuarioId_Id(Long usuarioId);
 }

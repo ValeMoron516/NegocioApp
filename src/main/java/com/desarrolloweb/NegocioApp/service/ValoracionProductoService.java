@@ -117,6 +117,11 @@ public class ValoracionProductoService {
         return convertir(valoracionProductoRepository.save(valoracion));
     }
 
+    @Transactional(readOnly = true)
+    public List<ValoracionProductoResponseDTO> obtenerPorUsuario(Long usuarioId) {
+        return valoracionProductoRepository.findByUsuarioId_Id(usuarioId)
+                .stream().map(this::convertir).toList();
+    }
     private ValoracionProductoResponseDTO convertir(ValoracionProducto valoracion) {
         return new ValoracionProductoResponseDTO(
                 valoracion.getId(),
