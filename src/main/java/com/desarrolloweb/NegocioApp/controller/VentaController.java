@@ -103,6 +103,20 @@ public class VentaController {
         return ResponseEntity.ok(ventaService.listarPorNegocio(id));
     }
 
+    public record CancelacionRequest(String motivo) {}
+
+    @PatchMapping("/{id}/cancelar-cliente")
+    public ResponseEntity<VentaResponseDTO> cancelarCliente(@PathVariable Long id, @RequestBody CancelacionRequest request) {
+        guard.saleOwner(id);
+        return ResponseEntity.ok(ventaService.cancelarPendiente(id, "CLIENTE", request.motivo()));
+    }
+
+    @PatchMapping("/{id}/cancelar-comercio")
+    public ResponseEntity<VentaResponseDTO> cancelarComercio(@PathVariable Long id, @RequestBody CancelacionRequest request) {
+        guard.ownsSaleBusiness(id);
+        return ResponseEntity.ok(ventaService.cancelarPendiente(id, "COMERCIANTE", request.motivo()));
+    }
+
     public record CambioEstadoRequest(String estado, String numeroComprobante, String numeroEnvio) {}
 
     @PatchMapping("/{id}/estado")
@@ -112,6 +126,8 @@ public class VentaController {
         guard.ownsSaleBusiness(id);
         if (request == null || request.estado() == null || request.estado().isBlank())
             throw new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST, "Estado obligatorio");
+        if ("CANCELADO".equalsIgnoreCase(request.estado().trim()))
+            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST, "Usa la cancelacion con motivo");
         return ResponseEntity.ok(ventaService.cambiarEstado(id, request.estado(), request.numeroComprobante(), request.numeroEnvio()));
     }
 

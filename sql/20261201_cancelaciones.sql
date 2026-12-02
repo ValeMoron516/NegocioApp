@@ -1,0 +1,2 @@
+ALTER TABLE ventas ADD COLUMN IF NOT EXISTS cancelado_por VARCHAR(20);
+ALTER TABLE ventas ADD COLUMN IF NOT EXISTS motivo_cancelacion VARCHAR(250);

@@ -112,4 +112,10 @@ public class VentaResponseDTO {
             Integer cantidad,
             BigDecimal precioUnitario) {
     }
+    private String canceladoPor;
+    private String motivoCancelacion;
+    public String getCanceladoPor() { return canceladoPor; }
+    public void setCanceladoPor(String valor) { canceladoPor = valor; }
+    public String getMotivoCancelacion() { return motivoCancelacion; }
+    public void setMotivoCancelacion(String valor) { motivoCancelacion = valor; }
 }

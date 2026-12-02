@@ -92,4 +92,12 @@ public class Venta {
 
     public BigDecimal getTotal() { return total; }
     public void setTotal(BigDecimal total) { this.total = total; }
+    @Column(name = "cancelado_por", length = 20)
+    private String canceladoPor;
+    @Column(name = "motivo_cancelacion", length = 250)
+    private String motivoCancelacion;
+    public String getCanceladoPor() { return canceladoPor; }
+    public void setCanceladoPor(String valor) { canceladoPor = valor; }
+    public String getMotivoCancelacion() { return motivoCancelacion; }
+    public void setMotivoCancelacion(String valor) { motivoCancelacion = valor; }
 }

@@ -451,6 +451,24 @@ public class VentaService {
         return actualizar(id, dto);
     }
 
+    @Transactional
+    public VentaResponseDTO cancelarPendiente(Long id, String autor, String motivo) {
+        Venta venta = ventaRepository.buscarParaModificar(id)
+                .orElseThrow(() -> new NoSuchElementException("Venta no encontrada"));
+        if (!"PENDIENTE".equals(normalizarEstado(venta.getEstado()))) {
+            throw new ConflictException("Solo se pueden cancelar pedidos pendientes");
+        }
+        String texto = motivo == null ? "" : motivo.trim();
+        if (texto.isEmpty() || texto.length() > 250)
+            throw new IllegalArgumentException("Indica un motivo de hasta 250 caracteres");
+        List<DetalleVenta> detalles = detalleVentaRepository.findByVentaId(id);
+        reponerStock(detalles);
+        venta.setEstado("CANCELADO");
+        venta.setCanceladoPor(autor);
+        venta.setMotivoCancelacion(texto);
+        return convertirConDetalles(ventaRepository.save(venta), detalles);
+    }
+
     // ELIMINAR VENTA
     // Acepta estados históricos en mayúsculas o minúsculas
     @Transactional
@@ -616,6 +634,8 @@ public class VentaService {
         dto.setProductos(productos);
         dto.setNumeroComprobante(venta.getNumeroComprobante());
         dto.setNumeroEnvio(venta.getNumeroEnvio());
+        dto.setCanceladoPor(venta.getCanceladoPor());
+        dto.setMotivoCancelacion(venta.getMotivoCancelacion());
 
         return dto;
     }
