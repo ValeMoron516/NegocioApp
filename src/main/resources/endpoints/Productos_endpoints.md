@@ -168,3 +168,31 @@
 * **Código:** `204 No Content` (Borrado exitosamente)
 * **Código:** `404 Not Found` (El producto con el ID provisto no existe)
 
+
+
+##################################################
+
+### Subir imágenes de un producto
+* **URL:** `/api/v1/productos/{id}/imagenes`
+* **Método HTTP:** `POST`
+* **Autenticación:** Bearer JWT. Solo el propietario del negocio del producto (o administrador autorizado) puede cargar imágenes.
+* **Content-Type:** `multipart/form-data`
+* **Campo:** `imagenes` (repetible, permite seleccionar varios archivos).
+* **Formatos admitidos:** JPG, PNG y WebP. Máximo 8 MB por imagen, 30 MB por carga y 10 imágenes por producto.
+* **Comportamiento:** crea `uploads/img/productos/{id}/` y/o `imagenes.json` si no existen. Agrega los nombres nuevos al manifiesto sin reemplazar las imágenes anteriores. La primera entrada sigue siendo la portada.
+
+#### Ejemplo con curl
+```bash
+curl -X POST "http://localhost:8000/api/v1/productos/1/imagenes" \
+  -H "Authorization: Bearer TU_TOKEN" \
+  -F "imagenes=@portada.webp" \
+  -F "imagenes=@lateral.webp"
+```
+
+#### Respuesta `201 Created`
+```json
+[
+  "portada-existente.webp",
+  "uuid-de-imagen-lateral.webp"
+]
+```

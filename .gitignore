@@ -38,3 +38,6 @@ build/
 ### VS Code ###
 .vscode/
 *.log
+
+# Fotografías que suben los usuarios (almacenamiento persistente, no código fuente).
+/uploads/

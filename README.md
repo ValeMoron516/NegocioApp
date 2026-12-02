@@ -295,7 +295,7 @@ CREATE TABLE negocios (
           usuario_id BIGINT REFERENCES usuarios(id) ON DELETE CASCADE,
           nombre VARCHAR(150) NOT NULL,
           descripcion TEXT,
-          imagen_url VARCHAR(30)
+          imagen_url VARCHAR(255)
 );
 
 CREATE TABLE direcciones (
@@ -317,7 +317,7 @@ CREATE TABLE productos (
           descripcion TEXT,
           precio DECIMAL(10,2) NOT NULL CHECK (precio >= 0),
           stock INTEGER NOT NULL CHECK (stock >= 0),
-          imagen_url VARCHAR(30)
+          imagen_url VARCHAR(255)
 );
 
 CREATE TABLE ventas (
@@ -357,6 +357,23 @@ CREATE TABLE valoraciones_negocio (
           comentario TEXT,
           fecha TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+-- 5. Funcion de creacion de imagen_url por defecto de productos
+CREATE OR REPLACE FUNCTION completar_imagen_url_producto()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF NEW.imagen_url IS NULL OR TRIM(NEW.imagen_url) = '' THEN
+        NEW.imagen_url := 'img/productos/' || NEW.id::text;
+    END IF;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_completar_imagen_url
+BEFORE INSERT ON productos
+FOR EACH ROW
+EXECUTE FUNCTION completar_imagen_url_producto();
 ```
 
 Ingresar datos de prueba:
@@ -482,15 +499,10 @@ Primero debemos crear la llave que usará la aplicación para generar los tokens
 
 ```PowerShell
 $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
-
 $bytes = New-Object 'System.Byte[]' 32
-
 $rng.GetBytes($bytes)
-
 $env:NEGOCIOAPP_JWT_SECRET = [Convert]::ToBase64String($bytes)
-
 $rng.Dispose()
-
 $file = "src/main/resources/application-secret.properties"; if (!(Test-Path $file) -or !(Select-String -Path $file -Pattern "^jwt\.secret\s*=" -Quiet)) { Add-Content -Path $file -Value "`njwt.secret=$env:NEGOCIOAPP_JWT_SECRET" }
 ```
 
@@ -514,3 +526,11 @@ http://localhost:8000/api/v1/categorias
 ## Endpoints de la API
 
 Los endpoints disponibles pueden encontrarse en `src/main/resources/endpoints`
+
+## Imágenes de productos (almacenamiento en backend)
+
+Las imágenes se guardan fuera del código fuente y fuera de `Frontend-negocioapp/public`, en `NegocioApp/uploads/img/productos/{id}/`. El backend publica esos archivos mediante el contexto API: `/api/v1/img/productos/{id}/{archivo}`. La columna `productos.imagen_url` conserva el valor `img/productos/{id}`.
+
+El endpoint autenticado para subir imágenes es `POST /api/v1/productos/{id}/imagenes`, con `multipart/form-data` y un campo repetido `imagenes`. Solo el propietario del negocio (o un administrador autorizado por `AccessGuard`) puede cargar fotos. Se admiten JPG, PNG y WebP, hasta 8 MB por archivo, 30 MB por carga y 10 imágenes por producto. El manifiesto `imagenes.json` se crea si no existe y se actualiza agregando los nombres de las imágenes; la primera entrada es la portada.
+
+La carpeta de almacenamiento puede cambiarse con `APP_UPLOAD_DIR`. En producción, montá ese directorio en un volumen persistente y respaldalo junto con la base de datos. Para bases existentes, ejecutá `sql/20261202_imagenes_productos.sql` una sola vez antes de iniciar la nueva versión.
