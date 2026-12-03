@@ -85,6 +85,87 @@ public class ProductoImagenService {
         }
     }
 
+    /** Elimina una fotografía y la quita del manifiesto del producto. */
+    public synchronized List<String> eliminarImagen(Long productoId, String nombre) {
+        Path carpeta = carpetaProducto(productoId);
+        validarNombreExistente(nombre);
+        Path manifiesto = carpeta.resolve("imagenes.json");
+
+        try {
+            List<String> nombres = leerManifiesto(manifiesto);
+            if (!nombres.contains(nombre)) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "La imagen indicada no existe en este producto");
+            }
+
+            List<String> actualizados = new ArrayList<>(nombres);
+            actualizados.remove(nombre);
+            Path archivo = carpeta.resolve(nombre).normalize();
+            Path respaldo = carpeta.resolve(".eliminando-" + UUID.randomUUID() + ".tmp");
+            boolean archivoMovido = false;
+
+            try {
+                if (Files.exists(archivo)) {
+                    Files.move(archivo, respaldo, StandardCopyOption.REPLACE_EXISTING);
+                    archivoMovido = true;
+                }
+                escribirManifiestoAtomico(manifiesto, actualizados);
+            } catch (IOException | RuntimeException ex) {
+                if (archivoMovido) Files.move(respaldo, archivo, StandardCopyOption.REPLACE_EXISTING);
+                throw ex;
+            }
+
+            Files.deleteIfExists(respaldo);
+            return List.copyOf(actualizados);
+        } catch (ResponseStatusException ex) {
+            throw ex;
+        } catch (IOException ex) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
+                    "No se pudo eliminar la imagen del producto", ex);
+        }
+    }
+
+    /** Mueve una imagen al primer lugar del manifiesto; la primera siempre es la portada. */
+    public synchronized List<String> establecerPortada(Long productoId, String nombre) {
+        Path carpeta = carpetaProducto(productoId);
+        validarNombreExistente(nombre);
+
+        try {
+            Path manifiesto = carpeta.resolve("imagenes.json");
+            List<String> nombres = leerManifiesto(manifiesto);
+            if (!nombres.contains(nombre) || !Files.isRegularFile(carpeta.resolve(nombre))) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "La imagen indicada no existe en este producto");
+            }
+
+            List<String> actualizados = new ArrayList<>(nombres);
+            actualizados.remove(nombre);
+            actualizados.add(0, nombre);
+            escribirManifiestoAtomico(manifiesto, actualizados);
+            return List.copyOf(actualizados);
+        } catch (ResponseStatusException ex) {
+            throw ex;
+        } catch (IOException ex) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
+                    "No se pudo actualizar la portada del producto", ex);
+        }
+    }
+
+    private Path carpetaProducto(Long productoId) {
+        if (productoId == null || productoId <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Identificador de producto inválido");
+        }
+        Path carpeta = directorioProductos.resolve(productoId.toString()).normalize();
+        if (!carpeta.startsWith(directorioProductos)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ruta de producto inválida");
+        }
+        return carpeta;
+    }
+
+    private void validarNombreExistente(String nombre) {
+        if (nombre == null || !NOMBRE_SEGURO.matcher(nombre).matches()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Nombre de imagen inválido");
+        }
+    }
+
     private ImagenValidada validar(MultipartFile archivo) {
         if (archivo == null || archivo.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No se admiten archivos vacíos");
