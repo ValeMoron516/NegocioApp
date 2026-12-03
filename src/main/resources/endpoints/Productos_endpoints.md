@@ -196,3 +196,17 @@ curl -X POST "http://localhost:8000/api/v1/productos/1/imagenes" \
   "uuid-de-imagen-lateral.webp"
 ]
 ```
+
+### Eliminar una imagen de un producto
+* **URL:** `/api/v1/productos/{id}/imagenes?nombre={archivo}`
+* **Método HTTP:** `DELETE`
+* **Autenticación:** Bearer JWT. Solo el propietario del negocio del producto (o administrador autorizado).
+* **Comportamiento:** elimina el archivo físico y su entrada de `imagenes.json`. Si se elimina la portada, la primera imagen restante pasa a ser la nueva portada.
+* **Respuesta:** `200 OK` con la lista actualizada de nombres. `404 Not Found` si la imagen no pertenece al producto.
+
+### Establecer la portada de un producto
+* **URL:** `/api/v1/productos/{id}/imagenes/portada?nombre={archivo}`
+* **Método HTTP:** `PUT`
+* **Autenticación:** Bearer JWT. Solo el propietario del negocio del producto (o administrador autorizado).
+* **Comportamiento:** mueve la imagen seleccionada al primer lugar de `imagenes.json`; por lo tanto, pasa a ser la portada que usan el catálogo y la vista de detalle.
+* **Respuesta:** `200 OK` con la lista actualizada de nombres. `404 Not Found` si la imagen no pertenece al producto.

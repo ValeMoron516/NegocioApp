@@ -50,4 +50,31 @@ class ProductoImagenServiceTest {
         assertThrows(ResponseStatusException.class,
                 () -> servicio.guardarImagenes(7L, List.of(archivoInvalido)));
     }
+
+    @Test
+    void permiteCambiarLaPortadaYEliminarImagenes() throws Exception {
+        ProductoImagenService servicio = new ProductoImagenService(directorioTemporal.toString());
+        MockMultipartFile primera = new MockMultipartFile("imagenes", "frente.png", "image/png", PNG_FIRMA);
+        MockMultipartFile segunda = new MockMultipartFile("imagenes", "lateral.png", "image/png", PNG_FIRMA);
+
+        List<String> iniciales = servicio.guardarImagenes(19L, List.of(primera, segunda));
+        List<String> conNuevaPortada = servicio.establecerPortada(19L, iniciales.get(1));
+
+        assertEquals(iniciales.get(1), conNuevaPortada.get(0));
+        assertEquals(iniciales.get(0), conNuevaPortada.get(1));
+
+        List<String> restantes = servicio.eliminarImagen(19L, iniciales.get(1));
+        assertEquals(List.of(iniciales.get(0)), restantes);
+        assertTrue(Files.exists(directorioTemporal.resolve("img/productos/19").resolve("imagenes.json")));
+        assertTrue(Files.exists(directorioTemporal.resolve("img/productos/19").resolve(iniciales.get(0))));
+        assertTrue(Files.notExists(directorioTemporal.resolve("img/productos/19").resolve(iniciales.get(1))));
+    }
+
+    @Test
+    void noPermiteManipularArchivosFueraDeLaCarpetaDelProducto() {
+        ProductoImagenService servicio = new ProductoImagenService(directorioTemporal.toString());
+
+        assertThrows(ResponseStatusException.class, () -> servicio.eliminarImagen(5L, "../secreto.png"));
+        assertThrows(ResponseStatusException.class, () -> servicio.establecerPortada(5L, "../secreto.png"));
+    }
 }

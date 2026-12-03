@@ -125,6 +125,25 @@ public class ProductoController {
                 .body(productoImagenService.guardarImagenes(id, imagenes));
     }
 
+    // Eliminar una fotografía del producto. El manifiesto se actualiza y la portada
+    // pasa automáticamente a ser la primera imagen restante.
+    @DeleteMapping(value = "/{id}/imagenes", params = "nombre")
+    public ResponseEntity<List<String>> eliminarImagen(
+            @PathVariable Long id,
+            @RequestParam("nombre") String nombre) {
+        guard.ownsProduct(id);
+        return ResponseEntity.ok(productoImagenService.eliminarImagen(id, nombre));
+    }
+
+    // Establecer la portada: el nombre elegido pasa al primer lugar de imagenes.json.
+    @PutMapping(value = "/{id}/imagenes/portada", params = "nombre")
+    public ResponseEntity<List<String>> establecerPortada(
+            @PathVariable Long id,
+            @RequestParam("nombre") String nombre) {
+        guard.ownsProduct(id);
+        return ResponseEntity.ok(productoImagenService.establecerPortada(id, nombre));
+    }
+
     // Borrar por ID
     @DeleteMapping("{id}")
     public ResponseEntity<Void> borrarProductoPorId(@PathVariable Long id) {
