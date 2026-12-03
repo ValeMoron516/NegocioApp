@@ -167,6 +167,7 @@ public class ProductoServiceTest {
         assertEquals(1L, respuestaService.getId());
         assertEquals(peticion.getNombre(), respuestaService.getNombre());
         assertEquals(peticion.getPrecio(), respuestaService.getPrecio());
+        assertEquals("img/productos/1", respuestaService.getImagenUrl());
         
         verify(productoRepository, times(1)).save(any(Producto.class));
     }

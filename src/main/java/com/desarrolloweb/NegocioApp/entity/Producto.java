@@ -45,7 +45,7 @@ public class Producto {
     @Column(nullable = false)
     private Integer stock;
     
-    @Column(name = "imagen_url", length = 30)
+    @Column(name = "imagen_url", length = 255)
     private String imagenUrl;
 
     // Constructores

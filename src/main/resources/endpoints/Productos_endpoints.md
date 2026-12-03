@@ -168,3 +168,45 @@
 * **Código:** `204 No Content` (Borrado exitosamente)
 * **Código:** `404 Not Found` (El producto con el ID provisto no existe)
 
+
+
+##################################################
+
+### Subir imágenes de un producto
+* **URL:** `/api/v1/productos/{id}/imagenes`
+* **Método HTTP:** `POST`
+* **Autenticación:** Bearer JWT. Solo el propietario del negocio del producto (o administrador autorizado) puede cargar imágenes.
+* **Content-Type:** `multipart/form-data`
+* **Campo:** `imagenes` (repetible, permite seleccionar varios archivos).
+* **Formatos admitidos:** JPG, PNG y WebP. Máximo 8 MB por imagen, 30 MB por carga y 10 imágenes por producto.
+* **Comportamiento:** crea `uploads/img/productos/{id}/` y/o `imagenes.json` si no existen. Agrega los nombres nuevos al manifiesto sin reemplazar las imágenes anteriores. La primera entrada sigue siendo la portada.
+
+#### Ejemplo con curl
+```bash
+curl -X POST "http://localhost:8000/api/v1/productos/1/imagenes" \
+  -H "Authorization: Bearer TU_TOKEN" \
+  -F "imagenes=@portada.webp" \
+  -F "imagenes=@lateral.webp"
+```
+
+#### Respuesta `201 Created`
+```json
+[
+  "portada-existente.webp",
+  "uuid-de-imagen-lateral.webp"
+]
+```
+
+### Eliminar una imagen de un producto
+* **URL:** `/api/v1/productos/{id}/imagenes?nombre={archivo}`
+* **Método HTTP:** `DELETE`
+* **Autenticación:** Bearer JWT. Solo el propietario del negocio del producto (o administrador autorizado).
+* **Comportamiento:** elimina el archivo físico y su entrada de `imagenes.json`. Si se elimina la portada, la primera imagen restante pasa a ser la nueva portada.
+* **Respuesta:** `200 OK` con la lista actualizada de nombres. `404 Not Found` si la imagen no pertenece al producto.
+
+### Establecer la portada de un producto
+* **URL:** `/api/v1/productos/{id}/imagenes/portada?nombre={archivo}`
+* **Método HTTP:** `PUT`
+* **Autenticación:** Bearer JWT. Solo el propietario del negocio del producto (o administrador autorizado).
+* **Comportamiento:** mueve la imagen seleccionada al primer lugar de `imagenes.json`; por lo tanto, pasa a ser la portada que usan el catálogo y la vista de detalle.
+* **Respuesta:** `200 OK` con la lista actualizada de nombres. `404 Not Found` si la imagen no pertenece al producto.
