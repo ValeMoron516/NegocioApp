@@ -171,6 +171,22 @@ public class ProductoServiceTest {
         
         verify(productoRepository, times(1)).save(any(Producto.class));
     }
+
+    @Test
+    void crearProducto_NegocioDeshabilitado() {
+        ProductoRequestDTO peticion = new ProductoRequestDTO(
+            1L, "Negocio de Prueba", 1L, "Electrónica", "Webcam", "Cámara HD", 25000.0, 5, null
+        );
+        Negocio negocio = crearProductoMock(1L, "Webcam", 25000.0).getNegocio();
+        negocio.setHabilitado(false);
+        when(negocioRepository.findById(1L)).thenReturn(Optional.of(negocio));
+
+        ConflictException excepcion = assertThrows(ConflictException.class,
+                () -> productoService.crearProducto(peticion));
+
+        assertEquals("El comercio esta deshabilitado y no puede crear productos", excepcion.getMessage());
+        verify(productoRepository, never()).save(any(Producto.class));
+    }
     
     @Test
     void crearProducto_NombreInvalido() {
