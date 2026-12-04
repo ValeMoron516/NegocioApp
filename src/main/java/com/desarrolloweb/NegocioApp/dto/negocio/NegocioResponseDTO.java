@@ -9,6 +9,7 @@ public class NegocioResponseDTO{
     private String aliasBancario;
     private String titularCuenta;
     private String whatsappComercial;
+    private Boolean habilitado;
     
     public NegocioResponseDTO(){
     }
@@ -17,6 +18,10 @@ public class NegocioResponseDTO{
     }
     public NegocioResponseDTO(Long id, Long usuarioId, String nombre, String descripcion, String imagenUrl,
             String aliasBancario, String titularCuenta, String whatsappComercial){
+        this(id, usuarioId, nombre, descripcion, imagenUrl, aliasBancario, titularCuenta, whatsappComercial, null);
+        }
+        public NegocioResponseDTO(Long id, Long usuarioId, String nombre, String descripcion, String imagenUrl,
+            String aliasBancario, String titularCuenta, String whatsappComercial, Boolean habilitado){
         this.id = id;
         this.usuarioId = usuarioId;
         this.nombre = nombre;
@@ -25,6 +30,7 @@ public class NegocioResponseDTO{
         this.aliasBancario = aliasBancario;
         this.titularCuenta = titularCuenta;
         this.whatsappComercial = whatsappComercial;
+        this.habilitado = habilitado;
     }
     public Long getId(){
         return id;
@@ -59,4 +65,6 @@ public class NegocioResponseDTO{
     public void setTitularCuenta(String titularCuenta) { this.titularCuenta = titularCuenta; }
     public String getWhatsappComercial() { return whatsappComercial; }
     public void setWhatsappComercial(String whatsappComercial) { this.whatsappComercial = whatsappComercial; }
+    public Boolean getHabilitado() { return habilitado; }
+    public void setHabilitado(Boolean habilitado) { this.habilitado = habilitado; }
 }

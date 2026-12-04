@@ -122,6 +122,9 @@ public class ProductoService {
         validarDatos(dto, true);
         Negocio negocio = negocioRepository.findById(dto.getNegocioId())
                 .orElseThrow(() -> new NotFoundException("El negocio solicitado no existe"));
+        if (!negocio.isHabilitado()) {
+            throw new ConflictException("El comercio esta deshabilitado y no puede crear productos");
+        }
         Categoria categoria = categoriaRepository.findById(dto.getCategoriaId())
                 .orElseThrow(() -> new NotFoundException("La categoria solicitada no existe"));
 

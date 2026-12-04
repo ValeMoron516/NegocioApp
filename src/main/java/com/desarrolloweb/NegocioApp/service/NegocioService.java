@@ -153,7 +153,8 @@ public class NegocioService {
                 negocio.getImagenUrl(),
                 negocio.getAliasBancario(),
                 negocio.getTitularCuenta(),
-                negocio.getWhatsappComercial());
+                negocio.getWhatsappComercial(),
+                negocio.isHabilitado());
     }
 
     private NegocioResponseDTO respuestaPublica(Negocio negocio) {
