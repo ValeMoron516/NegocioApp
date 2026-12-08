@@ -1,4 +1,3 @@
-
 package com.desarrolloweb.NegocioApp.service;
 
 import java.math.BigDecimal;
@@ -636,7 +635,37 @@ public class VentaService {
         dto.setNumeroEnvio(venta.getNumeroEnvio());
         dto.setCanceladoPor(venta.getCanceladoPor());
         dto.setMotivoCancelacion(venta.getMotivoCancelacion());
+        completarDatosEntrega(dto, venta);
 
         return dto;
+    }
+
+    /** Agrega nombre y teléfono del cliente y la dirección de entrega para que el comercio pueda despachar. */
+    private void completarDatosEntrega(VentaResponseDTO dto, Venta venta) {
+        Usuario cliente = venta.getUsuario();
+        if (cliente != null) {
+            String nombre = unir(" ", cliente.getNombre(), cliente.getApellido());
+            dto.setClienteNombre(nombre.isEmpty() ? null : nombre);
+            dto.setClienteTelefono(cliente.getTelefono());
+        }
+        Direccion d = venta.getDireccion();
+        if (d != null) {
+            String calle = unir(" ", d.getCalle(), d.getNumero());
+            String texto = unir(", ", calle, d.getCiudad());
+            if (d.getCodigoPostal() != null && !d.getCodigoPostal().isBlank()) {
+                texto = texto + " (CP " + d.getCodigoPostal().trim() + ")";
+            }
+            dto.setDireccionEntrega(texto.isEmpty() ? null : texto);
+        }
+    }
+
+    private static String unir(String separador, String... partes) {
+        StringBuilder sb = new StringBuilder();
+        for (String parte : partes) {
+            if (parte == null || parte.isBlank()) continue;
+            if (sb.length() > 0) sb.append(separador);
+            sb.append(parte.trim());
+        }
+        return sb.toString();
     }
 }
