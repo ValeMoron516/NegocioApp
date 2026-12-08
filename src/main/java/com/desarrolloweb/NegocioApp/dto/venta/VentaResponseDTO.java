@@ -1,4 +1,3 @@
-
 package com.desarrolloweb.NegocioApp.dto.venta;
 
 import java.time.LocalDate;
@@ -112,6 +111,17 @@ public class VentaResponseDTO {
             Integer cantidad,
             BigDecimal precioUnitario) {
     }
+    // Datos de entrega: los ve quien puede ver el pedido (cliente, dueño del negocio o admin).
+    private String clienteNombre;
+    private String clienteTelefono;
+    private String direccionEntrega;
+    public String getClienteNombre() { return clienteNombre; }
+    public void setClienteNombre(String valor) { clienteNombre = valor; }
+    public String getClienteTelefono() { return clienteTelefono; }
+    public void setClienteTelefono(String valor) { clienteTelefono = valor; }
+    public String getDireccionEntrega() { return direccionEntrega; }
+    public void setDireccionEntrega(String valor) { direccionEntrega = valor; }
+
     private String canceladoPor;
     private String motivoCancelacion;
     public String getCanceladoPor() { return canceladoPor; }
