@@ -16,6 +16,9 @@ public class NegocioController {
     private com.desarrolloweb.NegocioApp.service.AccessGuard guard;
 
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.desarrolloweb.NegocioApp.service.NegocioLogoService logoService;
+
     private final NegocioService negocioService;
 
     @Autowired
@@ -74,6 +77,13 @@ public ResponseEntity<NegocioResponseDTO> actualizar(@PathVariable Long id, @Req
 
     NegocioResponseDTO actualizada = negocioService.actualizar(id, request);
     return new ResponseEntity<>(actualizada, HttpStatus.OK);
+}
+@PostMapping(value = "/{id}/logo", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
+public ResponseEntity<NegocioResponseDTO> subirLogo(@PathVariable Long id,
+        @RequestParam("logo") org.springframework.web.multipart.MultipartFile logo) {
+        guard.ownsBusiness(id);
+
+    return new ResponseEntity<>(logoService.guardarLogo(id, logo), HttpStatus.OK);
 }
 @DeleteMapping("/{id}")
 public ResponseEntity<Void> eliminar(@PathVariable Long id) {

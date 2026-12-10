@@ -55,7 +55,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(a -> a
                 .requestMatchers(HttpMethod.POST,"/auth/login","/auth/registro").permitAll()
                 .requestMatchers(HttpMethod.GET, "/negocio/mios").authenticated()
-                .requestMatchers(HttpMethod.GET, "/img/productos/**", "/productos", "/productos/**",
+                .requestMatchers(HttpMethod.GET, "/img/productos/**", "/img/negocios/**", "/productos", "/productos/**",
                     "/negocio/*", "/negocio/buscarPorNombre",
                     "/negocio/buscarPorProducto", "/categorias", "/categorias/**",
                     "/valoraciones", "/valoraciones/promedio",
