@@ -468,6 +468,17 @@ public class VentaService {
         return convertirConDetalles(ventaRepository.save(venta), detalles);
     }
 
+    // El cliente confirma que recibio un pedido enviado.
+    @Transactional
+    public VentaResponseDTO confirmarRecepcion(Long id) {
+        Venta venta = ventaRepository.buscarParaModificar(id)
+                .orElseThrow(() -> new NoSuchElementException("Venta no encontrada"));
+        if (!"ENVIADO".equals(normalizarEstado(venta.getEstado()))) {
+            throw new ConflictException("Solo se puede confirmar la recepcion de un pedido enviado");
+        }
+        return cambiarEstado(id, "ENTREGADO", null, null);
+    }
+
     // ELIMINAR VENTA
     // Acepta estados históricos en mayúsculas o minúsculas
     @Transactional
